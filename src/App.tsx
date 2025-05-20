@@ -10,6 +10,7 @@ import Ideas from './pages/Ideas';
 import IdeaDetails from './pages/IdeaDetails';
 import HowItWorks from './pages/HowItWorks';
 import { useAuthStore, initializeAuthStore } from './store/authStore';
+import { supabase } from './supabaseClient';
 
 const App: React.FC = () => {
   const { isAuthenticated } = useAuthStore();
@@ -26,6 +27,20 @@ const App: React.FC = () => {
     }
     return <>{children}</>;
   };
+
+  // Example function to fetch ideas (replace Firestore with Supabase)
+  async function fetchIdeas() {
+    // const querySnapshot = await getDocs(collection(db, 'ideas'));
+    // const ideas = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    // return ideas;
+
+    const { data, error } = await supabase
+      .from('ideas')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data;
+  }
 
   return (
     <Router>
