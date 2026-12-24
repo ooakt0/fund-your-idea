@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, DollarSign, MessageSquare, TrendingUp, Users } from 'lucide-react';
+import { PlusCircle, DollarSign, MessageSquare, TrendingUp } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useIdeasStore } from '../../store/ideasStore';
-import { getMessagesForUser } from '../../data/mockData';
+import { toThreads, useMessagesStore } from '../../store/messagesStore';
+import { isDemo } from '../../supabaseClient';
 import IdeaCard from '../ideas/IdeaCard';
 
 const CreatorDashboard: React.FC = () => {
@@ -14,8 +15,9 @@ const CreatorDashboard: React.FC = () => {
   const userIdeas = user ? allIdeas.filter(idea => idea.creatorId === user.id) : [];
   
   // Get unread messages
-  const userMessages = user ? getMessagesForUser(user.id) : [];
-  const unreadMessages = userMessages.filter(msg => !msg.read && msg.receiverId === user?.id);
+  const messages = useMessagesStore((s) => s.messages);
+  const threads = user ? toThreads(messages, user.id) : [];
+  const unread = threads.reduce((sum, t) => sum + t.unread, 0);
   
   // Calculate total funding raised
   const totalFunding = userIdeas.reduce((sum, idea) => sum + idea.currentFunding, 0);
@@ -27,7 +29,7 @@ const CreatorDashboard: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Welcome back, {user?.name}!</h1>
-            <p className="mt-1 text-gray-600">Manage your ideas and check your funding status</p>
+            <p className="mt-1 text-gray-600">Manage your ideas and answer your messages</p>
           </div>
           <div className="mt-4 md:mt-0">
             <Link to="/ideas/new" className="btn btn-primary inline-flex items-center">
@@ -46,8 +48,8 @@ const CreatorDashboard: React.FC = () => {
               <TrendingUp className="h-6 w-6" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Total Funding</p>
-              <h3 className="text-xl font-bold text-gray-900">${totalFunding.toLocaleString()}</h3>
+              <p className="text-sm font-medium text-gray-500">{isDemo ? 'Total Funding' : 'Waiting for review'}</p>
+              <h3 className="text-xl font-bold text-gray-900">{isDemo ? `$${totalFunding.toLocaleString()}` : userIdeas.filter((i) => i.status === 'pending').length}</h3>
             </div>
           </div>
         </div>
@@ -58,7 +60,7 @@ const CreatorDashboard: React.FC = () => {
               <DollarSign className="h-6 w-6" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Active Ideas</p>
+              <p className="text-sm font-medium text-gray-500">{isDemo ? 'Active Ideas' : 'Your ideas'}</p>
               <h3 className="text-xl font-bold text-gray-900">{userIdeas.length}</h3>
             </div>
           </div>
@@ -71,7 +73,7 @@ const CreatorDashboard: React.FC = () => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Unread Messages</p>
-              <h3 className="text-xl font-bold text-gray-900">{unreadMessages.length}</h3>
+              <h3 className="text-xl font-bold text-gray-900">{unread}</h3>
             </div>
           </div>
         </div>
@@ -113,36 +115,17 @@ const CreatorDashboard: React.FC = () => {
           <h2 className="text-xl font-bold text-gray-900">Recent Messages</h2>
         </div>
         
-        {userMessages.length > 0 ? (
-          <div className="space-y-4">
-            {userMessages.slice(0, 3).map((message) => (
-              <div 
-                key={message.id} 
-                className={`p-4 rounded-lg border ${
-                  !message.read && message.receiverId === user?.id
-                    ? 'bg-primary-50 border-primary-100'
-                    : 'bg-white border-gray-200'
-                }`}
-              >
-                <div className="flex items-start">
-                  <div className="flex-shrink-0">
-                    <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                      <Users className="h-5 w-5 text-gray-500" />
-                    </div>
-                  </div>
-                  <div className="ml-3 flex-1">
-                    <p className="text-sm font-medium text-gray-900">
-                      {message.senderId === user?.id ? 'You' : 'Investor'}
-                    </p>
-                    <p className="mt-1 text-sm text-gray-600">{message.content}</p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {new Date(message.timestamp).toLocaleDateString()} at {new Date(message.timestamp).toLocaleTimeString()}
-                    </p>
-                  </div>
-                </div>
-              </div>
+        {threads.length > 0 ? (
+          <ul className="space-y-4">
+            {threads.slice(0, 3).map((t) => (
+              <li key={t.key}>
+                <Link to="/messages" className={`block p-4 rounded-lg border ${t.unread ? 'bg-primary-50 border-primary-100' : 'bg-white border-gray-200'}`}>
+                  <span className="block text-sm font-medium text-gray-900">{t.otherName}</span>
+                  <span className="block mt-1 text-sm text-gray-600 truncate">{t.messages[t.messages.length - 1].body}</span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
           <div className="text-center py-8 bg-gray-50 rounded-lg">
             <MessageSquare className="h-8 w-8 text-gray-400 mx-auto mb-2" />

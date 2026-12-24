@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Search, Filter, BookmarkPlus, DollarSign, Briefcase, TrendingUp } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useIdeasStore } from '../../store/ideasStore';
-import { getMessagesForUser } from '../../data/mockData';
+import { useMessagesStore } from '../../store/messagesStore';
+import { isDemo } from '../../supabaseClient';
 import IdeaCard from '../ideas/IdeaCard';
 
 const InvestorDashboard: React.FC = () => {
-  const allIdeas = useIdeasStore((s) => s.ideas);
+  const ideas = useIdeasStore((s) => s.ideas);
+  const allIdeas = ideas.filter((i) => !i.status || i.status === 'approved');
   const { user } = useAuthStore();
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -15,7 +17,7 @@ const InvestorDashboard: React.FC = () => {
   const saved = useIdeasStore((s) => s.saved);
   
   // Get messages
-  const userMessages = user ? getMessagesForUser(user.id) : [];
+  const messages = useMessagesStore((s) => s.messages);
   
   // Get ideas with filters
   const filteredIdeas = allIdeas.filter(idea => {
@@ -36,7 +38,7 @@ const InvestorDashboard: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Welcome back, {user?.name}!</h1>
-            <p className="mt-1 text-gray-600">Discover promising ideas and find your next investment opportunity</p>
+            <p className="mt-1 text-gray-600">Browse ideas and write to the people behind them</p>
           </div>
           <div className="mt-4 md:mt-0">
             <button onClick={() => setSavedOnly(!savedOnly)} aria-pressed={savedOnly} className="btn btn-outline inline-flex items-center">
@@ -82,7 +84,7 @@ const InvestorDashboard: React.FC = () => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Messages Sent</p>
-              <h3 className="text-xl font-bold text-gray-900">{userMessages.filter(msg => msg.senderId === user?.id).length}</h3>
+              <h3 className="text-xl font-bold text-gray-900">{messages.filter(msg => msg.senderId === user?.id).length}</h3>
             </div>
           </div>
         </div>
@@ -175,7 +177,7 @@ const InvestorDashboard: React.FC = () => {
       </div>
       
       {/* Hot Ideas Section */}
-      <div className="bg-white rounded-lg shadow-sm p-6">
+      {isDemo && <div className="bg-white rounded-lg shadow-sm p-6">
         <h2 className="text-xl font-bold text-gray-900 mb-6">Trending Ideas</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -186,7 +188,7 @@ const InvestorDashboard: React.FC = () => {
               <IdeaCard key={idea.id} idea={idea} trending />
             ))}
         </div>
-      </div>
+      </div>}
     </div>
   );
 };

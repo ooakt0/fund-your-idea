@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Search, Filter } from 'lucide-react';
 import { useIdeasStore } from '../store/ideasStore';
+import { isDemo } from '../supabaseClient';
 import IdeaCard from '../components/ideas/IdeaCard';
 
 const Ideas: React.FC = () => {
-  const allIdeas = useIdeasStore((s) => s.ideas);
+  const ideas = useIdeasStore((s) => s.ideas);
+  // Your own ideas that are waiting for review stay on your dashboard.
+  const allIdeas = ideas.filter((i) => !i.status || i.status === 'approved');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -82,8 +85,8 @@ const Ideas: React.FC = () => {
                 className="select"
               >
                 <option value="newest">Newest</option>
-                <option value="funding">Most Funded</option>
-                <option value="progress">Funding Progress</option>
+                {isDemo && <option value="funding">Most Funded</option>}
+                {isDemo && <option value="progress">Funding Progress</option>}
               </select>
             </div>
           </div>

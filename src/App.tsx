@@ -10,27 +10,31 @@ import Ideas from './pages/Ideas';
 import IdeaDetails from './pages/IdeaDetails';
 import HowItWorks from './pages/HowItWorks';
 import NewIdea from './pages/NewIdea';
-import { useAuthStore, initializeAuthStore } from './store/authStore';
+import Messages from './pages/Messages';
+import { ForgotPassword, ResetPassword } from './pages/PasswordPages';
+import { useAuthStore, startAuth } from './store/authStore';
+import { useMessagesStore } from './store/messagesStore';
 import { useIdeasStore } from './store/ideasStore';
 import { isDemo } from './supabaseClient';
 
-// Restore the session before the first render, so refreshing the dashboard doesn't bounce to the login page.
-initializeAuthStore();
+startAuth();
+
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isAuthenticated, ready } = useAuthStore();
+  if (!ready) return null;
+  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
+};
 
 const App: React.FC = () => {
-  const { isAuthenticated } = useAuthStore();
-  
+  const { user, ready } = useAuthStore();
+
+  // Reload when someone signs in or out, because what they can see changes.
   useEffect(() => {
+    if (!ready) return;
     useIdeasStore.getState().loadIdeas();
-  }, []);
-  
-  // Protected route component
-  const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-    if (!isAuthenticated) {
-      return <Navigate to="/login" />;
-    }
-    return <>{children}</>;
-  };
+    useIdeasStore.getState().loadSaved();
+    useMessagesStore.getState().load().catch(() => undefined);
+  }, [user?.id, ready]);
 
   return (
     <Router>
@@ -49,6 +53,10 @@ const App: React.FC = () => {
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/ideas" element={<Ideas />} />
             <Route path="/ideas/new" element={<ProtectedRoute><NewIdea /></ProtectedRoute>} />
+            <Route path="/ideas/:id/edit" element={<ProtectedRoute><NewIdea /></ProtectedRoute>} />
+            <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+            {!isDemo && <Route path="/forgot-password" element={<ForgotPassword />} />}
+            {!isDemo && <Route path="/reset-password" element={<ResetPassword />} />}
             <Route path="/ideas/:id" element={<IdeaDetails />} />
             <Route 
               path="/dashboard" 

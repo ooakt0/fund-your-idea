@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Lightbulb as LightBulb, ArrowRight, Users, DollarSign } from 'lucide-react';
+import IdeaCard from '../components/ideas/IdeaCard';
 import { useIdeasStore } from '../store/ideasStore';
 
 const Home: React.FC = () => {
   const allIdeas = useIdeasStore((s) => s.ideas);
   // Get a few ideas to showcase
-  const featuredIdeas = allIdeas.slice(0, 3);
+  const featuredIdeas = allIdeas.filter((i) => !i.status || i.status === 'approved').slice(0, 3);
   
   return (
     <div className="flex flex-col min-h-screen">
@@ -78,9 +79,9 @@ const Home: React.FC = () => {
               <div className="w-12 h-12 bg-accent-100 rounded-full flex items-center justify-center mb-4 text-accent-600">
                 <DollarSign className="h-6 w-6" />
               </div>
-              <h3 className="text-xl font-bold mb-2">Secure Funding</h3>
+              <h3 className="text-xl font-bold mb-2">Agree the Details</h3>
               <p className="text-gray-600">
-                Receive financial backing to develop your idea and turn your concept into a successful venture.
+                Any deal is between you and the investor. We make the introduction and don't handle money.
               </p>
             </div>
           </div>
@@ -100,53 +101,12 @@ const Home: React.FC = () => {
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Featured Ideas</h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Discover some of the innovative ideas currently seeking funding on our platform.
+              Discover some of the ideas looking for backers.
             </p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {featuredIdeas.map((idea) => (
-              <div key={idea.id} className="bg-white rounded-lg overflow-hidden shadow-md hover:shadow-lg transition-shadow border border-gray-200">
-                <img
-                  src={idea.imageUrl}
-                  alt={idea.title}
-                  className="w-full h-48 object-cover"
-                />
-                <div className="p-6">
-                  <div className="flex mb-2">
-                    <span className="inline-block px-2 py-1 text-xs font-medium bg-primary-50 text-primary-700 rounded-full">
-                      {idea.category}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-bold mb-2">{idea.title}</h3>
-                  <p className="text-gray-600 mb-4 line-clamp-2">{idea.description}</p>
-                  
-                  {/* Funding Progress */}
-                  <div className="mb-4">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="font-medium">${idea.currentFunding.toLocaleString()} raised</span>
-                      <span className="text-gray-500">
-                        {Math.round((idea.currentFunding / idea.fundingGoal) * 100)}%
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-primary-600 h-2 rounded-full"
-                        style={{ width: `${Math.min(Math.round((idea.currentFunding / idea.fundingGoal) * 100), 100)}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                  
-                  <Link
-                    to={`/ideas/${idea.id}`}
-                    className="inline-flex items-center font-medium text-primary-600 hover:text-primary-700"
-                  >
-                    View details
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-            ))}
+            {featuredIdeas.map((idea) => <IdeaCard key={idea.id} idea={idea} />)}
           </div>
           
           <div className="text-center mt-10">
@@ -166,7 +126,7 @@ const Home: React.FC = () => {
           </p>
           <div className="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
             <Link to="/signup" className="btn bg-white text-primary-800 hover:bg-gray-100 px-6 py-3 rounded-md text-lg">
-              Try It Out
+              Get Started
             </Link>
             <Link to="/ideas" className="btn bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-md text-lg backdrop-blur-sm">
               Browse Ideas
