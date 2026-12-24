@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Lightbulb, DollarSign, User, LogOut } from 'lucide-react';
+import { Menu, X, Lightbulb, User, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { isDemo } from '../../supabaseClient';
 
 const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -14,7 +15,7 @@ const Header: React.FC = () => {
   const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <header className="bg-white shadow-sm fixed w-full z-50">
+    <header className="bg-white shadow-sm sticky top-0 w-full z-50">
       <div className="container-custom mx-auto">
         <div className="flex justify-between items-center py-4">
           {/* Logo */}
@@ -58,10 +59,7 @@ const Header: React.FC = () => {
                     )}
                     <span className="text-sm font-medium text-gray-700">{user?.name.split(' ')[0]}</span>
                   </button>
-                  <div className="absolute right-0 w-48 mt-2 py-2 bg-white rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 ease-in-out">
-                    <Link to="/profile" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                      Profile
-                    </Link>
+                  <div className="absolute right-0 w-48 mt-2 py-2 bg-white rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-focus-within:opacity-100 group-focus-within:visible group-hover:visible transition-all duration-300 ease-in-out">
                     <button 
                       onClick={logout} 
                       className="w-full text-left block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
@@ -73,11 +71,13 @@ const Header: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center space-x-4">
-                <Link to="/login" className="text-base font-medium text-gray-600 hover:text-gray-900">
-                  Log in
-                </Link>
+                {!isDemo && (
+                  <Link to="/login" className="text-base font-medium text-gray-600 hover:text-gray-900">
+                    Log in
+                  </Link>
+                )}
                 <Link to="/signup" className="btn btn-primary">
-                  Sign up
+                  {isDemo ? 'Try the demo' : 'Sign up'}
                 </Link>
               </div>
             )}
@@ -133,13 +133,6 @@ const Header: React.FC = () => {
                 >
                   Dashboard
                 </Link>
-                <Link 
-                  to="/profile" 
-                  className={`block px-3 py-2 rounded-md text-base font-medium ${isActive('/profile') ? 'bg-primary-50 text-primary-600' : 'text-gray-700 hover:bg-gray-50'}`}
-                  onClick={closeMenu}
-                >
-                  Profile
-                </Link>
                 <button 
                   onClick={() => {
                     logout();
@@ -153,6 +146,7 @@ const Header: React.FC = () => {
               </>
             ) : (
               <div className="pt-4 flex flex-col space-y-3">
+                {!isDemo && (
                 <Link 
                   to="/login" 
                   className="block w-full px-4 py-2 text-center font-medium text-primary-600 bg-primary-50 rounded-md hover:bg-primary-100"
@@ -160,12 +154,13 @@ const Header: React.FC = () => {
                 >
                   Log in
                 </Link>
+                )}
                 <Link 
                   to="/signup" 
                   className="block w-full px-4 py-2 text-center font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700"
                   onClick={closeMenu}
                 >
-                  Sign up
+                  {isDemo ? 'Try the demo' : 'Sign up'}
                 </Link>
               </div>
             )}

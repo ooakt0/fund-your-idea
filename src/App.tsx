@@ -9,14 +9,19 @@ import Dashboard from './pages/Dashboard';
 import Ideas from './pages/Ideas';
 import IdeaDetails from './pages/IdeaDetails';
 import HowItWorks from './pages/HowItWorks';
+import NewIdea from './pages/NewIdea';
 import { useAuthStore, initializeAuthStore } from './store/authStore';
+import { useIdeasStore } from './store/ideasStore';
+import { isDemo } from './supabaseClient';
+
+// Restore the session before the first render, so refreshing the dashboard doesn't bounce to the login page.
+initializeAuthStore();
 
 const App: React.FC = () => {
   const { isAuthenticated } = useAuthStore();
   
-  // Initialize auth state from localStorage
   useEffect(() => {
-    initializeAuthStore();
+    useIdeasStore.getState().loadIdeas();
   }, []);
   
   // Protected route component
@@ -30,6 +35,11 @@ const App: React.FC = () => {
   return (
     <Router>
       <div className="flex flex-col min-h-screen">
+        {isDemo && (
+          <p className="relative z-[60] bg-gray-900 text-white text-center text-sm px-4 py-2">
+            Demo by <a className="underline" href="https://ooaktech.com">Ooaktech</a>. The people, ideas and amounts are samples, and no money changes hands.
+          </p>
+        )}
         <Header />
         <main className="flex-grow">
           <Routes>
@@ -38,6 +48,7 @@ const App: React.FC = () => {
             <Route path="/signup" element={<Signup />} />
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/ideas" element={<Ideas />} />
+            <Route path="/ideas/new" element={<ProtectedRoute><NewIdea /></ProtectedRoute>} />
             <Route path="/ideas/:id" element={<IdeaDetails />} />
             <Route 
               path="/dashboard" 

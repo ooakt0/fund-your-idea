@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Search, Filter, Sliders } from 'lucide-react';
-import { mockIdeas } from '../data/mockData';
+import { Search, Filter } from 'lucide-react';
+import { useIdeasStore } from '../store/ideasStore';
 import IdeaCard from '../components/ideas/IdeaCard';
 
 const Ideas: React.FC = () => {
+  const allIdeas = useIdeasStore((s) => s.ideas);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -11,11 +12,11 @@ const Ideas: React.FC = () => {
   const [showFilters, setShowFilters] = useState(false);
   
   // Get unique categories and stages for filters
-  const categories = ['all', ...new Set(mockIdeas.map(idea => idea.category))];
-  const stages = ['all', ...new Set(mockIdeas.map(idea => idea.stage))];
+  const categories = ['all', ...new Set(allIdeas.map(idea => idea.category))];
+  const stages = ['all', ...new Set(allIdeas.map(idea => idea.stage))];
   
   // Filter ideas
-  const filteredIdeas = mockIdeas.filter(idea => {
+  const filteredIdeas = allIdeas.filter(idea => {
     const matchesSearch = searchTerm === '' || 
       idea.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       idea.description.toLowerCase().includes(searchTerm.toLowerCase());
@@ -41,7 +42,7 @@ const Ideas: React.FC = () => {
   });
   
   return (
-    <div className="pt-24 pb-12 bg-gray-50 min-h-screen">
+    <div className="pt-12 pb-12 bg-gray-50 min-h-screen">
       <div className="container-custom">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Explore Ideas</h1>

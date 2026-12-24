@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
-import { Share2, DollarSign, MessageSquare, Bookmark, Calendar, BarChart, Tag, Award } from 'lucide-react';
-import { mockIdeas } from '../data/mockData';
+import { Share2, DollarSign, MessageSquare, Bookmark, Calendar, BarChart, Tag } from 'lucide-react';
+import { useIdeasStore } from '../store/ideasStore';
 import { useAuthStore } from '../store/authStore';
 
 const IdeaDetails: React.FC = () => {
+  const allIdeas = useIdeasStore((s) => s.ideas);
   const { id } = useParams<{ id: string }>();
   const { user, isAuthenticated } = useAuthStore();
   const [showContactForm, setShowContactForm] = useState(false);
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
+  const saved = useIdeasStore((s) => s.saved.includes(id ?? ''));
+  const toggleSaved = useIdeasStore((s) => s.toggleSaved);
   
   // Find the idea with the matching id
-  const idea = mockIdeas.find(i => i.id === id);
+  const idea = allIdeas.find(i => i.id === id);
   
   // If idea not found, redirect to 404 or ideas page
   if (!idea) {
@@ -27,14 +31,22 @@ const IdeaDetails: React.FC = () => {
   
   const handleSubmitMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, this would send the message to the backend
-    alert('Message sent successfully!');
+    setNotice('In the live version, this message goes to the creator. The demo doesn\'t send it.');
     setMessage('');
     setShowContactForm(false);
   };
   
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setNotice('Link copied.');
+    } catch {
+      setNotice('Copy the link from your address bar to share this idea.');
+    }
+  };
+
   return (
-    <div className="pt-24 pb-12 bg-gray-50 min-h-screen">
+    <div className="pt-12 pb-12 bg-gray-50 min-h-screen">
       <div className="container-custom">
         <div className="mb-8">
           <Link to="/ideas" className="text-primary-600 hover:text-primary-700 flex items-center text-sm">
@@ -42,6 +54,10 @@ const IdeaDetails: React.FC = () => {
           </Link>
         </div>
         
+        {notice && (
+          <p role="status" className="mb-6 bg-primary-50 text-primary-800 rounded-lg px-4 py-3">{notice}</p>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
@@ -71,7 +87,7 @@ const IdeaDetails: React.FC = () => {
                   <span>{createdDate}</span>
                 </div>
                 
-                <div className="flex items-center space-x-4 mt-4">
+                <div className="flex flex-wrap items-center gap-3 mt-4">
                   {isAuthenticated && user?.role === 'investor' && (
                     <button 
                       onClick={() => setShowContactForm(true)}
@@ -82,12 +98,12 @@ const IdeaDetails: React.FC = () => {
                     </button>
                   )}
                   
-                  <button className="btn btn-outline">
-                    <Bookmark className="h-4 w-4 mr-2" />
-                    Save
+                  <button className="btn btn-outline" onClick={() => toggleSaved(idea.id)} aria-pressed={saved}>
+                    <Bookmark className="h-4 w-4 mr-2" fill={saved ? 'currentColor' : 'none'} />
+                    {saved ? 'Saved' : 'Save'}
                   </button>
                   
-                  <button className="btn btn-outline">
+                  <button className="btn btn-outline" onClick={share}>
                     <Share2 className="h-4 w-4 mr-2" />
                     Share
                   </button>
@@ -100,26 +116,6 @@ const IdeaDetails: React.FC = () => {
               <h2 className="text-xl font-bold text-gray-900 mb-4">About This Idea</h2>
               <p className="text-gray-700 mb-4">
                 {idea.description}
-              </p>
-              <p className="text-gray-700">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed euismod, velit vel bibendum bibendum, 
-                velit ipsum bibendum velit, vel bibendum velit ipsum vel velit. Sed euismod, velit vel bibendum 
-                bibendum, velit ipsum bibendum velit, vel bibendum velit ipsum vel velit.
-              </p>
-              
-              <h3 className="text-lg font-bold text-gray-900 mt-6 mb-3">Key Features</h3>
-              <ul className="list-disc pl-5 space-y-2 text-gray-700">
-                <li>Innovative technology that addresses a growing market need</li>
-                <li>Environmentally sustainable approach with measurable impact</li>
-                <li>Scalable business model with multiple revenue streams</li>
-                <li>Experienced team with industry expertise</li>
-              </ul>
-              
-              <h3 className="text-lg font-bold text-gray-900 mt-6 mb-3">Market Opportunity</h3>
-              <p className="text-gray-700">
-                The global market for this solution is projected to reach $50B by 2025, growing at a CAGR of 15%. 
-                Our unique approach addresses key pain points that existing solutions fail to solve, positioning 
-                us for rapid adoption and growth.
               </p>
             </div>
             
@@ -172,7 +168,7 @@ const IdeaDetails: React.FC = () => {
               </div>
               
               {isAuthenticated && user?.role === 'investor' && (
-                <button className="btn btn-primary w-full">
+                <button className="btn btn-primary w-full" onClick={() => setNotice('This is a demo, so investing is switched off.')}>
                   <DollarSign className="h-4 w-4 mr-2" />
                   Invest in this Idea
                 </button>
@@ -180,7 +176,7 @@ const IdeaDetails: React.FC = () => {
               
               {(!isAuthenticated || user?.role !== 'investor') && (
                 <Link to={isAuthenticated ? '/dashboard' : '/signup'} className="btn btn-primary w-full">
-                  {isAuthenticated ? 'Go to Dashboard' : 'Sign Up to Invest'}
+                  {isAuthenticated ? 'Go to Dashboard' : 'Try the demo as an investor'}
                 </Link>
               )}
             </div>
@@ -199,10 +195,6 @@ const IdeaDetails: React.FC = () => {
                 </div>
               </div>
               
-              <p className="text-sm text-gray-600 mb-4">
-                Passionate entrepreneur with expertise in {idea.category.toLowerCase()} and a 
-                vision to create impactful solutions for real-world problems.
-              </p>
               
               {isAuthenticated && user?.role === 'investor' && !showContactForm && (
                 <button 
@@ -263,19 +255,15 @@ const IdeaDetails: React.FC = () => {
                   <span className="text-sm text-gray-600">Stage</span>
                   <span className="text-sm font-medium capitalize">{idea.stage}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-gray-600">Time to market</span>
-                  <span className="text-sm font-medium">6-12 months</span>
-                </div>
               </div>
             </div>
             
             {/* Similar Ideas */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
+            {allIdeas.some((i) => i.id !== idea.id && i.category === idea.category) && <div className="bg-white rounded-lg shadow-sm p-6">
               <h3 className="text-lg font-bold text-gray-900 mb-3">Similar Ideas</h3>
               
               <div className="space-y-4">
-                {mockIdeas
+                {allIdeas
                   .filter(i => i.id !== idea.id && i.category === idea.category)
                   .slice(0, 2)
                   .map((similarIdea) => (
@@ -302,7 +290,7 @@ const IdeaDetails: React.FC = () => {
                     </Link>
                   ))}
               </div>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, TrendingUp } from 'lucide-react';
 import { Idea } from '../../types';
+import { useIdeasStore } from '../../store/ideasStore';
 
 interface IdeaCardProps {
   idea: Idea;
@@ -9,6 +10,8 @@ interface IdeaCardProps {
 }
 
 const IdeaCard: React.FC<IdeaCardProps> = ({ idea, trending = false }) => {
+  const saved = useIdeasStore((s) => s.saved.includes(idea.id));
+  const toggleSaved = useIdeasStore((s) => s.toggleSaved);
   const fundingPercentage = Math.min(Math.round((idea.currentFunding / idea.fundingGoal) * 100), 100);
   
   return (
@@ -30,8 +33,12 @@ const IdeaCard: React.FC<IdeaCardProps> = ({ idea, trending = false }) => {
           </div>
         )}
         
-        <button className="absolute top-3 left-3 bg-white bg-opacity-80 hover:bg-opacity-100 p-1.5 rounded-full text-gray-700 hover:text-primary-600 transition-colors">
-          <Bookmark className="h-4 w-4" />
+        <button
+          onClick={() => toggleSaved(idea.id)}
+          aria-pressed={saved}
+          aria-label={`Save ${idea.title}`}
+          className="absolute top-3 left-3 bg-white bg-opacity-80 hover:bg-opacity-100 p-1.5 rounded-full text-gray-700 hover:text-primary-600 transition-colors">
+          <Bookmark className="h-4 w-4" fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
       
