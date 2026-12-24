@@ -11,12 +11,7 @@ const LoginForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      await login(email, password);
-      navigate('/dashboard');
-    } catch (error) {
-      // Error is already handled in the store
-    }
+    if (await login(email.trim(), password)) navigate('/dashboard');
   };
 
   return (
@@ -83,22 +78,11 @@ const LoginForm: React.FC = () => {
         </div>
 
         <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <input
-              id="remember-me"
-              name="remember-me"
-              type="checkbox"
-              className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-            />
-            <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-              Remember me
-            </label>
-          </div>
 
           <div className="text-sm">
-            <a href="#" className="font-medium text-primary-600 hover:text-primary-500">
+            <Link to="/forgot-password" className="font-medium text-primary-600 hover:text-primary-500">
               Forgot your password?
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -119,14 +103,6 @@ const LoginForm: React.FC = () => {
           </button>
         </div>
 
-        <div className="text-center text-sm">
-          <p className="mt-2 text-gray-600">
-            Demo accounts: <br />
-            <span className="font-medium">Creator:</span> creator@example.com <br />
-            <span className="font-medium">Investor:</span> investor@example.com <br />
-            <span className="font-medium">Password:</span> password
-          </p>
-        </div>
       </form>
     </div>
   );

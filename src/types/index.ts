@@ -21,6 +21,8 @@ export interface Idea {
   imageUrl: string;
   tags: string[];
   stage: 'concept' | 'prototype' | 'mvp' | 'growth';
+  status?: 'pending' | 'approved' | 'rejected';
+  isSample?: boolean;
 }
 
 export interface Message {

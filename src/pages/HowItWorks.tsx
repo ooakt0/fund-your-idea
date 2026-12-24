@@ -33,7 +33,7 @@ const HowItWorks: React.FC = () => {
             </div>
             <h2 className="text-3xl font-bold text-gray-900 mb-4">For Creators</h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Turn your innovative ideas into reality with funding and support from our community of investors.
+              Turn your innovative ideas into reality by meeting people who may want to back them.
             </p>
           </div>
           
@@ -64,10 +64,9 @@ const HowItWorks: React.FC = () => {
               <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mb-4 text-primary-600">
                 <span className="text-xl font-bold">3</span>
               </div>
-              <h3 className="text-xl font-bold mb-2">Secure Funding</h3>
+              <h3 className="text-xl font-bold mb-2">Agree the Details</h3>
               <p className="text-gray-600">
-                Once investors decide to support your idea, secure the funding you need to develop your 
-                concept and turn it into a successful venture.
+                Any deal is between you and the investor, outside this site. We make the introduction and don't handle money.
               </p>
             </div>
           </div>
@@ -87,7 +86,7 @@ const HowItWorks: React.FC = () => {
             </div>
             <h2 className="text-3xl font-bold text-gray-900 mb-4">For Investors</h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Discover promising ideas and support innovative creators while building a diverse investment portfolio.
+              Discover promising ideas and support innovative creators by talking to them directly.
             </p>
           </div>
           
@@ -118,10 +117,9 @@ const HowItWorks: React.FC = () => {
               <div className="w-12 h-12 bg-secondary-100 rounded-full flex items-center justify-center mb-4 text-secondary-600">
                 <span className="text-xl font-bold">3</span>
               </div>
-              <h3 className="text-xl font-bold mb-2">Invest & Support</h3>
+              <h3 className="text-xl font-bold mb-2">Decide for Yourself</h3>
               <p className="text-gray-600">
-                Choose ideas to invest in and provide financial backing. Track progress and offer mentorship
-                to help turn promising concepts into successful ventures.
+                We don't check ideas or the people behind them. Do your own research and get advice before you invest.
               </p>
             </div>
           </div>

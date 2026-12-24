@@ -3,10 +3,13 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Lightbulb, User, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { isDemo } from '../../supabaseClient';
+import { useMessagesStore } from '../../store/messagesStore';
 
 const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuthStore();
+  const unread = useMessagesStore((s) => s.messages.filter((m) => m.recipientId === user?.id && !m.readAt).length);
+  const messagesLabel = unread ? `Messages (${unread})` : 'Messages';
   const location = useLocation();
   
   const isActive = (path: string) => location.pathname === path;
@@ -43,6 +46,12 @@ const Header: React.FC = () => {
                   className={`text-base font-medium ${isActive('/dashboard') ? 'text-primary-600' : 'text-gray-600 hover:text-gray-900'}`}
                 >
                   Dashboard
+                </Link>
+                <Link
+                  to="/messages"
+                  className={`text-base font-medium ${isActive('/messages') ? 'text-primary-600' : 'text-gray-600 hover:text-gray-900'}`}
+                >
+                  {messagesLabel}
                 </Link>
                 <div className="relative group">
                   <button className="flex items-center space-x-2 focus:outline-none">
@@ -132,6 +141,13 @@ const Header: React.FC = () => {
                   onClick={closeMenu}
                 >
                   Dashboard
+                </Link>
+                <Link
+                  to="/messages"
+                  className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50"
+                  onClick={closeMenu}
+                >
+                  {messagesLabel}
                 </Link>
                 <button 
                   onClick={() => {

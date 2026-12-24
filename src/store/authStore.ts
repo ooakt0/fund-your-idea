@@ -2,166 +2,142 @@ import { create } from 'zustand';
 import { User } from '../types';
 import { supabase, isDemo } from '../supabaseClient';
 
-const demoUsers: Record<'creator' | 'investor', User> = {
+type Role = User['role'];
+
+const demoUsers: Record<Role, User> = {
   creator: { id: '1', name: 'John Creator', email: 'creator@example.com', role: 'creator', createdAt: '2023-11-01T00:00:00Z' },
   investor: { id: '2', name: 'Sarah Investor', email: 'investor@example.com', role: 'investor', createdAt: '2023-11-01T00:00:00Z' },
 };
+const DEMO_KEY = 'fyi-demo-user';
 
-export type AuthState = {
+type AuthStore = {
   user: User | null;
   isAuthenticated: boolean;
+  ready: boolean; // false until we know whether someone is already signed in
   loading: boolean;
   error: string | null;
-};
-
-export type AuthActions = {
-  login: (email: string, password: string) => Promise<void>;
-  signup: (name: string, email: string, password: string, role: 'creator' | 'investor') => Promise<void>;
+  login: (email: string, password: string) => Promise<boolean>;
+  signup: (name: string, email: string, password: string, role: Role) => Promise<'signed-in' | 'check-email' | 'failed'>;
+  sendReset: (email: string) => Promise<boolean>;
+  setPassword: (password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   clearError: () => void;
-  enterDemo: (role: 'creator' | 'investor') => void;
+  enterDemo: (role: Role) => void;
 };
 
-export const useAuthStore = create<AuthState & AuthActions>((set) => ({
-  user: null,
-  isAuthenticated: false,
-  loading: false,
-  error: null,
+const messageFor = (error: unknown) => {
+  const text = error instanceof Error ? error.message : String((error as { message?: string })?.message ?? '');
+  if (/invalid login credentials/i.test(text)) return 'That email and password don’t match. Please try again.';
+  if (/email not confirmed/i.test(text)) return 'Please open the link in the email we sent you, then sign in.';
+  if (/rate limit/i.test(text)) return 'Too many emails were sent recently. Please try again in an hour.';
+  if (/fetch|network/i.test(text)) return 'We couldn’t reach the server. Check your connection and try again.';
+  return text || 'Something went wrong. Please try again.';
+};
 
-  login: async (email, password) => {
+const loadProfile = async (id: string, email: string): Promise<User> => {
+  const { data, error } = await supabase.from('profiles').select('name, role, created_at').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('This account isn’t set up for Fund Your Idea. Please email info@ooaktech.com.');
+  return { id, email, name: data.name, role: data.role, createdAt: data.created_at };
+};
+
+export const useAuthStore = create<AuthStore>((set) => {
+  const attempt = async <T,>(work: () => Promise<T>, failed: T): Promise<T> => {
     set({ loading: true, error: null });
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-        if (error || !data.user) {
-        // Show a specific message if the email is not confirmed
-        if (error) {
-          console.error('Login error:', error);
-        }
-        set({ error: error?.message || 'Login failed', loading: false });
-        return;
-      }
-      // Fetch user profile from 'users' table (use correct table and column names)
-      const { data: profile, error: profileError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', data.user.id)
-        .single();
-      if (profileError || !profile) {
-        if (profileError) {
-          console.error('Profile fetch error:', profileError);
-        }
-        set({ error: profileError?.message || 'User profile not found', loading: false });
-        return;
-      }
-      const user: User = {
-        id: data.user.id,
-        name: profile.name,
-        email: data.user.email || '',
-        role: profile.role,
-        profileImage: profile.profileImage,
-        bio: profile.bio,
-        createdAt: profile.createdAt || new Date().toISOString(),
-      };
-      set({ user, isAuthenticated: true, loading: false });
-      localStorage.setItem('user', JSON.stringify(user));
-    } catch (error: any) {
-      console.error('Unexpected login error:', error);
-      set({
-        error: error?.message || 'An unknown error occurred',
-        loading: false,
-      });
+      return await work();
+    } catch (error) {
+      set({ error: messageFor(error) });
+      return failed;
+    } finally {
+      set({ loading: false });
     }
-  },
+  };
 
-  signup: async (name, email, password, role) => {
-    set({ loading: true, error: null });
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-        if (error || !data.user) {
-        throw new Error(error?.message || 'Signup failed');
-      }
-      // Insert user profile into 'users' table using the authenticated user's id
-      const { error: profileError } = await supabase.from('users').insert([
-        {
-          id: data.user.id, // use the authenticated user's id
-          name,
+  return {
+    user: null,
+    isAuthenticated: false,
+    ready: false,
+    loading: false,
+    error: null,
+
+    login: (email, password) =>
+      attempt(async () => {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        try {
+          set({ user: await loadProfile(data.user.id, data.user.email ?? email), isAuthenticated: true });
+        } catch (profileError) {
+          await supabase.auth.signOut();
+          throw profileError;
+        }
+        return true;
+      }, false),
+
+    signup: (name, email, password, role) =>
+      attempt<'signed-in' | 'check-email' | 'failed'>(async () => {
+        const { data, error } = await supabase.auth.signUp({
           email,
-          role,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
-      if (profileError) {
-        throw new Error(profileError.message);
-      }
-      // Ask user to verify their email before signing in
-      set({ loading: false, error: 'Please verify your email address before signing in.' });
-    } catch (error: any) {
-      set({
-        error: error?.message || 'An unknown error occurred',
-        loading: false,
-      });
-    }
-  },
+          password,
+          options: { data: { app: 'fund-your-idea', name, role }, emailRedirectTo: `${window.location.origin}/dashboard` },
+        });
+        if (error) throw error;
+        if (!data.session || !data.user) return 'check-email';
+        set({ user: await loadProfile(data.user.id, email), isAuthenticated: true });
+        return 'signed-in';
+      }, 'failed'),
 
-  logout: async () => {
-    if (!isDemo) await supabase.auth.signOut();
-    localStorage.removeItem('user');
-    set({ user: null, isAuthenticated: false });
-  },
+    sendReset: (email) =>
+      attempt(async () => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        if (error) throw error;
+        return true;
+      }, false),
 
-  clearError: () => set({ error: null }),
+    setPassword: (password) =>
+      attempt(async () => {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        return true;
+      }, false),
 
-  enterDemo: (role) => {
-    if (!isDemo) return;
-    const user = demoUsers[role];
-    localStorage.setItem('user', JSON.stringify(user));
-    set({ user, isAuthenticated: true, loading: false, error: null });
-  },
-}));
+    logout: async () => {
+      if (isDemo) localStorage.removeItem(DEMO_KEY);
+      else await supabase.auth.signOut();
+      set({ user: null, isAuthenticated: false });
+    },
 
-// Subscribe to Supabase auth state changes
-if (!isDemo) supabase.auth.onAuthStateChange(async (event, session) => {
-  if (event === 'SIGNED_OUT' || !session?.user) {
-    useAuthStore.setState({ user: null, isAuthenticated: false });
-    localStorage.removeItem('user');
-  } else if (event === 'SIGNED_IN' && session.user) {
-    // Fetch user profile from 'users' table
-    const { data: profile } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', session.user.id)
-      .single();
-    if (profile) {
-      const user: User = {
-        id: session.user.id,
-        name: profile.name,
-        email: session.user.email || '',
-        role: profile.role,
-        profileImage: profile.profileImage,
-        bio: profile.bio,
-        createdAt: profile.createdAt || new Date().toISOString(),
-      };
-      useAuthStore.setState({ user, isAuthenticated: true });
-      localStorage.setItem('user', JSON.stringify(user));
-    }
-  }
+    clearError: () => set({ error: null }),
+
+    enterDemo: (role) => {
+      if (!isDemo) return;
+      localStorage.setItem(DEMO_KEY, role);
+      set({ user: demoUsers[role], isAuthenticated: true, error: null });
+    },
+  };
 });
 
-// Function to initialize auth state from localStorage
-export const initializeAuthStore = () => {
-  const storedUser = localStorage.getItem('user');
-  if (storedUser) {
-    try {
-      const user = JSON.parse(storedUser) as User;
-      useAuthStore.setState({ user, isAuthenticated: true });
-    } catch (error) {
-      localStorage.removeItem('user');
-    }
+export const startAuth = () => {
+  if (isDemo) {
+    const role = localStorage.getItem(DEMO_KEY) as Role | null;
+    const user = role ? demoUsers[role] ?? null : null;
+    useAuthStore.setState({ user, isAuthenticated: Boolean(user), ready: true });
+    return;
   }
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (!session) {
+      useAuthStore.setState({ user: null, isAuthenticated: false, ready: true });
+      return;
+    }
+    if (useAuthStore.getState().user?.id === session.user.id) return;
+    // Supabase calls made inside this callback can deadlock, so load the profile just after it.
+    setTimeout(async () => {
+      try {
+        const user = await loadProfile(session.user.id, session.user.email ?? '');
+        useAuthStore.setState({ user, isAuthenticated: true, ready: true });
+      } catch (error) {
+        useAuthStore.setState({ user: null, isAuthenticated: false, ready: true, error: messageFor(error) });
+      }
+    }, 0);
+  });
 };
