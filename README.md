@@ -17,7 +17,7 @@ That connects it to the live database.
 ## Approve ideas
 
 New and edited ideas stay hidden until someone approves them.
-In Supabase, open project `ooaktech-apps`, then Table Editor, then `ideas`.
+In Supabase, open the project, then Table Editor, then `ideas`.
 Change `status` from `pending` to `approved` (or `rejected`).
 
 ## Before inviting people
@@ -35,6 +35,7 @@ Change `status` from `pending` to `approved` (or `rejected`).
 
 ## Database
 
-`supabase/` holds the SQL already applied to `ooaktech-apps`. For a new project, run
-`schema.sql`, `seed.sql`, `accounts.sql`, then `message-rule.sql`.
-Yaksha Royale's sample catalogue shares this Supabase project.
+`supabase/setup.sql` sets up everything in an empty Supabase project: tables, access rules and sample ideas.
+Run it once, then put the project's URL and publishable key in `.env.production`.
+
+`supabase/ooaktech-apps/` keeps the SQL for the earlier project, which is shared with Yaksha Royale.
