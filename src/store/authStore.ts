@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import { User } from '../types';
-import { supabase } from '../supabaseClient';
+import { supabase, isDemo } from '../supabaseClient';
+
+const demoUsers: Record<'creator' | 'investor', User> = {
+  creator: { id: '1', name: 'John Creator', email: 'creator@example.com', role: 'creator', createdAt: '2023-11-01T00:00:00Z' },
+  investor: { id: '2', name: 'Sarah Investor', email: 'investor@example.com', role: 'investor', createdAt: '2023-11-01T00:00:00Z' },
+};
 
 export type AuthState = {
   user: User | null;
@@ -14,6 +19,7 @@ export type AuthActions = {
   signup: (name: string, email: string, password: string, role: 'creator' | 'investor') => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
+  enterDemo: (role: 'creator' | 'investor') => void;
 };
 
 export const useAuthStore = create<AuthState & AuthActions>((set) => ({
@@ -24,14 +30,12 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
 
   login: async (email, password) => {
     set({ loading: true, error: null });
-    console.log('Attempting login for:', email);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      console.log('Login response:', { data, error });
-      if (error || !data.user) {
+        if (error || !data.user) {
         // Show a specific message if the email is not confirmed
         if (error) {
           console.error('Login error:', error);
@@ -45,7 +49,6 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
         .select('*')
         .eq('id', data.user.id)
         .single();
-      console.log('Profile fetch response:', { profile, profileError });
       if (profileError || !profile) {
         if (profileError) {
           console.error('Profile fetch error:', profileError);
@@ -75,14 +78,12 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
 
   signup: async (name, email, password, role) => {
     set({ loading: true, error: null });
-    console.log('Attempting signup for:', email, 'with role:', role);
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
       });
-      console.log('Signup response:', { data, error });
-      if (error || !data.user) {
+        if (error || !data.user) {
         throw new Error(error?.message || 'Signup failed');
       }
       // Insert user profile into 'users' table using the authenticated user's id
@@ -109,16 +110,23 @@ export const useAuthStore = create<AuthState & AuthActions>((set) => ({
   },
 
   logout: async () => {
-    await supabase.auth.signOut();
+    if (!isDemo) await supabase.auth.signOut();
     localStorage.removeItem('user');
     set({ user: null, isAuthenticated: false });
   },
 
   clearError: () => set({ error: null }),
+
+  enterDemo: (role) => {
+    if (!isDemo) return;
+    const user = demoUsers[role];
+    localStorage.setItem('user', JSON.stringify(user));
+    set({ user, isAuthenticated: true, loading: false, error: null });
+  },
 }));
 
 // Subscribe to Supabase auth state changes
-supabase.auth.onAuthStateChange(async (event, session) => {
+if (!isDemo) supabase.auth.onAuthStateChange(async (event, session) => {
   if (event === 'SIGNED_OUT' || !session?.user) {
     useAuthStore.setState({ user: null, isAuthenticated: false });
     localStorage.removeItem('user');

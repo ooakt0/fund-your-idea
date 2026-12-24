@@ -2,14 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { PlusCircle, DollarSign, MessageSquare, TrendingUp, Users } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
-import { mockIdeas, getMessagesForUser } from '../../data/mockData';
+import { useIdeasStore } from '../../store/ideasStore';
+import { getMessagesForUser } from '../../data/mockData';
 import IdeaCard from '../ideas/IdeaCard';
 
 const CreatorDashboard: React.FC = () => {
+  const allIdeas = useIdeasStore((s) => s.ideas);
   const { user } = useAuthStore();
   
   // Get ideas created by the current user
-  const userIdeas = user ? mockIdeas.filter(idea => idea.creatorId === user.id) : [];
+  const userIdeas = user ? allIdeas.filter(idea => idea.creatorId === user.id) : [];
   
   // Get unread messages
   const userMessages = user ? getMessagesForUser(user.id) : [];
@@ -79,9 +81,6 @@ const CreatorDashboard: React.FC = () => {
       <div className="bg-white rounded-lg shadow-sm p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900">Your Ideas</h2>
-          <Link to="/ideas/manage" className="text-sm font-medium text-primary-600 hover:text-primary-700">
-            View all
-          </Link>
         </div>
         
         {userIdeas.length > 0 ? (
@@ -112,9 +111,6 @@ const CreatorDashboard: React.FC = () => {
       <div className="bg-white rounded-lg shadow-sm p-6">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-900">Recent Messages</h2>
-          <Link to="/messages" className="text-sm font-medium text-primary-600 hover:text-primary-700">
-            View all
-          </Link>
         </div>
         
         {userMessages.length > 0 ? (

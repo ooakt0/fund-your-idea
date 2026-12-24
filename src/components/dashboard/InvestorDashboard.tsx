@@ -1,28 +1,33 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Search, Filter, BookmarkPlus, DollarSign, Briefcase, TrendingUp } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
-import { mockIdeas, getMessagesForUser } from '../../data/mockData';
+import { useIdeasStore } from '../../store/ideasStore';
+import { getMessagesForUser } from '../../data/mockData';
 import IdeaCard from '../ideas/IdeaCard';
 
 const InvestorDashboard: React.FC = () => {
+  const allIdeas = useIdeasStore((s) => s.ideas);
   const { user } = useAuthStore();
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
+  const [search, setSearch] = useState('');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const saved = useIdeasStore((s) => s.saved);
   
   // Get messages
   const userMessages = user ? getMessagesForUser(user.id) : [];
   
   // Get ideas with filters
-  const filteredIdeas = mockIdeas.filter(idea => {
+  const filteredIdeas = allIdeas.filter(idea => {
     const matchesCategory = categoryFilter === 'all' || idea.category === categoryFilter;
     const matchesStage = stageFilter === 'all' || idea.stage === stageFilter;
-    return matchesCategory && matchesStage;
+    const matchesSearch = `${idea.title} ${idea.description}`.toLowerCase().includes(search.trim().toLowerCase());
+    return matchesCategory && matchesStage && matchesSearch && (!savedOnly || saved.includes(idea.id));
   });
   
   // Get unique categories and stages for filters
-  const categories = ['all', ...new Set(mockIdeas.map(idea => idea.category))];
-  const stages = ['all', ...new Set(mockIdeas.map(idea => idea.stage))];
+  const categories = ['all', ...new Set(allIdeas.map(idea => idea.category))];
+  const stages = ['all', ...new Set(allIdeas.map(idea => idea.stage))];
   
   return (
     <div className="space-y-8">
@@ -34,10 +39,10 @@ const InvestorDashboard: React.FC = () => {
             <p className="mt-1 text-gray-600">Discover promising ideas and find your next investment opportunity</p>
           </div>
           <div className="mt-4 md:mt-0">
-            <Link to="/ideas/saved" className="btn btn-outline inline-flex items-center">
+            <button onClick={() => setSavedOnly(!savedOnly)} aria-pressed={savedOnly} className="btn btn-outline inline-flex items-center">
               <BookmarkPlus className="mr-2 h-5 w-5" />
-              Saved Ideas
-            </Link>
+              {savedOnly ? 'Show all ideas' : `Saved ideas (${saved.length})`}
+            </button>
           </div>
         </div>
       </div>
@@ -51,7 +56,7 @@ const InvestorDashboard: React.FC = () => {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Available Ideas</p>
-              <h3 className="text-xl font-bold text-gray-900">{mockIdeas.length}</h3>
+              <h3 className="text-xl font-bold text-gray-900">{allIdeas.length}</h3>
             </div>
           </div>
         </div>
@@ -64,7 +69,7 @@ const InvestorDashboard: React.FC = () => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Avg. Funding Goal</p>
               <h3 className="text-xl font-bold text-gray-900">
-                ${Math.round(mockIdeas.reduce((sum, idea) => sum + idea.fundingGoal, 0) / mockIdeas.length).toLocaleString()}
+                ${Math.round(allIdeas.reduce((sum, idea) => sum + idea.fundingGoal, 0) / allIdeas.length).toLocaleString()}
               </h3>
             </div>
           </div>
@@ -93,6 +98,9 @@ const InvestorDashboard: React.FC = () => {
               </div>
               <input
                 type="text"
+                aria-label="Search ideas"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search ideas by keyword..."
                 className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
               />
@@ -154,6 +162,8 @@ const InvestorDashboard: React.FC = () => {
                 onClick={() => {
                   setCategoryFilter('all');
                   setStageFilter('all');
+                  setSearch('');
+                  setSavedOnly(false);
                 }}
                 className="btn btn-primary"
               >
@@ -169,7 +179,7 @@ const InvestorDashboard: React.FC = () => {
         <h2 className="text-xl font-bold text-gray-900 mb-6">Trending Ideas</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mockIdeas
+          {[...allIdeas]
             .sort((a, b) => b.currentFunding / b.fundingGoal - a.currentFunding / a.fundingGoal)
             .slice(0, 3)
             .map((idea) => (
